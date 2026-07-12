@@ -1,4 +1,19 @@
+import { useState } from "react";
+
 function PromptPreview({ prompt }) {
+  const [buttonText, setButtonText] = useState("Copy Prompt");
+
+  const handleCopyPrompt = async () => {
+    try {
+      await navigator.clipboard.writeText(prompt);
+      setButtonText("Copied!");
+      setTimeout(() => {
+        setButtonText("Copy Prompt");
+      }, 2000);
+    } catch {
+      alert("Failed to copy prompt");
+    }
+  };
 
   return (
     <main className="preview">
@@ -11,6 +26,10 @@ function PromptPreview({ prompt }) {
         value={prompt}
         readOnly
       />
+
+      <button onClick={handleCopyPrompt}>
+        {buttonText}
+      </button>
 
     </main>
   );

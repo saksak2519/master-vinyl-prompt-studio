@@ -1,56 +1,5 @@
 import businessData from "../data/businessData";
-<div className="card">
-
-  <h3>Reference Mode</h3>
-
-  <label>
-    <input
-      type="checkbox"
-      checked={formData.useReference}
-      onChange={(e) =>
-        updateField("useReference", e.target.checked)
-      }
-    />
-
-    Use Reference Image
-
-  </label>
-
-  <br />
-
-  <label>
-
-    <input
-      type="radio"
-      name="referencePolicy"
-      checked={formData.referencePolicy === "required"}
-      onChange={() =>
-        updateField("referencePolicy", "required")
-      }
-    />
-
-    Required
-
-  </label>
-
-  <br />
-
-  <label>
-
-    <input
-      type="radio"
-      name="referencePolicy"
-      checked={formData.referencePolicy === "optional"}
-      onChange={() =>
-        updateField("referencePolicy", "optional")
-      }
-    />
-
-    Optional
-
-  </label>
-
-</div>
+import { styles } from "../data/businessData";
 import businessTypes from "../data/businessTypes";
 const bannerSizes = [
   "100 × 50 ซม.",
@@ -64,21 +13,6 @@ const bannerSizes = [
   "200 × 100 ซม.",
   "300 × 80 ซม.",
   "300 × 100 ซม."
-];
-
-const styles = [
-  "Luxury",
-  "Modern",
-  "Minimal",
-  "Premium",
-  "Elegant",
-  "Bold",
-  "Vintage",
-  "Creative",
-  "Nature",
-  "Cafe",
-  "Street Food",
-  "Corporate"
 ];
 
 const colorThemes = [
@@ -154,6 +88,72 @@ const fillBusinessData = () => {
       <h1 className="logo">
         ศักดิ์สิทธิ์กราฟฟิกดีไซน์
       </h1>
+
+      <div className="card">
+
+        <h3>Reference Mode</h3>
+
+        <label>
+          <input
+            type="checkbox"
+            checked={formData.useReference}
+            onChange={(e) =>
+              updateField("useReference", e.target.checked)
+            }
+          />
+
+          Use Reference Image
+
+        </label>
+
+        <br />
+
+        <label>
+
+          <input
+            type="radio"
+            name="referencePolicy"
+            checked={formData.referencePolicy === "required"}
+            onChange={() =>
+              updateField("referencePolicy", "required")
+            }
+          />
+
+          Required
+
+        </label>
+
+        <br />
+
+        <label>
+
+          <input
+            type="radio"
+            name="referencePolicy"
+            checked={formData.referencePolicy === "optional"}
+            onChange={() =>
+              updateField("referencePolicy", "optional")
+            }
+          />
+
+          Optional
+
+        </label>
+
+        <br />
+
+        <label>
+          Upload Image
+          <input
+            type="file"
+            accept="image/*"
+            onChange={(e) =>
+              updateField("referenceImage", e.target.files[0] || null)
+            }
+          />
+        </label>
+
+      </div>
 
       <div className="card">
         <label>Project</label>
