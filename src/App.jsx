@@ -4,6 +4,8 @@ import "./App.css";
 import Sidebar from "./components/Sidebar";
 import PromptPreview from "./components/PromptPreview";
 
+const RECENT_PROJECTS_KEY = "saksitRecentProjects";
+
 function App() {
   const [formData, setFormData] = useState({
     project: "New Design",
@@ -21,108 +23,200 @@ function App() {
     background: "Dark Luxury",
   });
 
+  const loadRecentProjects = () => {
+    try {
+      const raw = localStorage.getItem(RECENT_PROJECTS_KEY);
+      if (!raw) return [];
+      const parsed = JSON.parse(raw);
+      return Array.isArray(parsed) ? parsed : [];
+    } catch {
+      return [];
+    }
+  };
+
+  const [recentProjects, setRecentProjects] = useState(() => loadRecentProjects());
+
+  const saveProjectToFile = (data) => {
+    try {
+      const json = JSON.stringify(data, null, 2);
+      const blob = new Blob([json], { type: "application/json" });
+      const url = URL.createObjectURL(blob);
+      const anchor = document.createElement("a");
+      anchor.href = url;
+      anchor.download = "master-prompt-project.json";
+      document.body.appendChild(anchor);
+      anchor.click();
+      document.body.removeChild(anchor);
+      URL.revokeObjectURL(url);
+      return true;
+    } catch {
+      return false;
+    }
+  };
+
+  const saveProjectWithMetadata = (data) => {
+    const success = saveProjectToFile(data);
+    if (!success) {
+      return false;
+    }
+
+    const projectName = data.project || "Untitled";
+    const newEntry = {
+      projectName,
+      bannerSize: data.bannerSize || "",
+      businessType: data.businessType || "",
+      savedTime: new Date().toISOString(),
+    };
+
+    const updated = [newEntry, ...loadRecentProjects()].slice(0, 10);
+    try {
+      localStorage.setItem(RECENT_PROJECTS_KEY, JSON.stringify(updated));
+      setRecentProjects(updated);
+    } catch {
+      // ignore localStorage failures
+    }
+
+    return true;
+  };
+
+  const loadProjectFromFile = (data) => {
+    if (!data || typeof data !== "object") {
+      return { status: "invalid" };
+    }
+
+    const requiredFields = [
+      "project",
+      "bannerSize",
+      "business",
+      "businessType",
+      "title",
+      "subtitle",
+      "products",
+      "style",
+      "colorTheme",
+      "background",
+      "useReference",
+      "referencePolicy",
+    ];
+
+    const hasRequiredFields = requiredFields.every((field) =>
+      Object.prototype.hasOwnProperty.call(data, field)
+    );
+
+    if (!hasRequiredFields) {
+      return { status: "incompatible" };
+    }
+
+    setFormData({
+      ...data,
+      referenceImage: data.referenceImage ?? null,
+    });
+
+    return { status: "ok" };
+  };
+
   const prompt = useMemo(() => {
     const stylePrompt = {
       Luxury:
-        "Premium luxury commercial advertising, elegant composition, cinematic lighting, premium typography.",
+        "Luxury commercial advertising with premium luxury branding, elegant composition, sophisticated typography, and rich gold accents. The layout is clean, high-resolution, and print-ready with balanced spacing and modern graphic design. Lighting is cinematic with soft shadows and reflections on polished materials, creating a premium visual hierarchy and ultra realistic luxury marketing design.",
       Modern:
-        "Modern commercial advertising, clean layout, bold typography, bright lighting.",
+        "Modern commercial advertising with a clean modern layout, minimalist composition, bold typography, and contemporary branding. The design uses balanced white space, high-resolution detail, and a clean layout with premium visual hierarchy. Lighting is realistic with crisp shadows and subtle reflections, material quality is polished, and the artwork feels ultra realistic and print-ready.",
       Minimal:
-        "Minimal design, clean white space, modern typography, soft lighting.",
+        "Minimal commercial design with restrained composition, elegant typography, balanced spacing, and premium branding. The clean layout emphasizes visual hierarchy and modern graphic design with subtle lighting, soft shadows, and refined material quality. High-resolution realism, print-ready polish, and commercial advertising clarity create an upscale minimalist presentation.",
       Premium:
-        "Premium commercial design, rich visual hierarchy, elegant presentation.",
+        "Premium commercial advertising with graceful composition, refined typography, polished branding, and a clean modern layout. The artwork features strong visual hierarchy, premium lighting with soft shadows, subtle reflections, and high-quality materials. Ultra realistic rendering, high resolution, balanced spacing, and print-ready commercial appeal deliver upscale marketing design.",
       Elegant:
-        "Elegant luxury feeling, soft lighting, premium typography.",
+        "Elegant commercial advertising with sophisticated composition, premium typography, subtle gold accents, and refined branding. The layout is clean with a clear visual hierarchy, balanced spacing, and high-resolution detail. Lighting is soft and cinematic with gentle shadows and material reflections, producing an ultra realistic premium print-ready marketing design.",
       Bold:
-        "Bold typography, high contrast, strong commercial impact.",
+        "Bold commercial advertising with powerful composition, strong typography, vibrant color harmony, and premium branding. The design uses a clean layout with balanced spacing and striking visual hierarchy. Lighting is dramatic with sharp shadows, polished material quality, and reflective highlights, delivering ultra realistic, high-resolution marketing impact.",
       Vintage:
-        "Vintage commercial style, retro colors, classic typography.",
+        "Vintage commercial advertising with nostalgic composition, classic typography, premium branding, and warm color harmony. The layout is clean with clear visual hierarchy and balanced spacing that supports modern graphic design. Lighting is soft with subtle shadows and material texture, rendered ultra realistic and high resolution for print-ready commercial quality.",
       Retro:
-        "Retro 70s-80s inspired design, nostalgic colors, classic advertising aesthetic.",
+        "Retro commercial advertising with bold composition, expressive typography, vibrant color harmony, and premium branding. The clean layout includes balanced spacing and strong visual hierarchy with modern graphic design touches. Lighting is dramatic with retro shadows and polished reflections on high-quality surfaces, producing ultra realistic print-ready advertising.",
       Creative:
-        "Creative advertising, dynamic composition, eye-catching artwork.",
+        "Creative commercial advertising with dynamic composition, imaginative typography, eye-catching marketing design, and premium branding. The layout is clean, high-resolution, and balanced with strong visual hierarchy. Lighting is bold with dramatic shadows, material quality is elevated, and reflective highlights add ultra realistic print-ready polish.",
       Nature:
-        "Natural fresh fruit advertisement, vibrant fresh fruits, healthy lifestyle, realistic lighting, fresh market atmosphere, premium product photography.",
+        "Nature-inspired commercial advertising with organic composition, refined typography, premium branding, and fresh color harmony. The clean layout has balanced spacing and clear visual hierarchy with modern graphic design. Lighting is natural with soft shadows, realistic material textures, and subtle reflections, yielding ultra realistic high-resolution print-ready quality.",
       Organic:
-        "Organic natural products design, earthy tones, sustainable materials aesthetic, eco-friendly branding.",
+        "Organic commercial advertising with earthy composition, gentle typography, premium branding, and harmonious natural colors. The clean layout is balanced and modern, with clear visual hierarchy and sophisticated spacing. Lighting is warm with soft shadows, material quality feels tactile, and realistic rendering ensures high-resolution, print-ready commercial appeal.",
       Fresh:
-        "Fresh and vibrant design, bright colors, energetic composition, youthful appeal.",
+        "Fresh commercial advertising with vibrant composition, modern typography, premium branding, and energetic color harmony. The clean layout uses balanced spacing and clear visual hierarchy for strong marketing impact. Lighting is bright with crisp shadows and subtle reflections, producing ultra realistic, high-resolution print-ready quality.",
       Healthy:
-        "Healthy lifestyle branding, wellness focus, nutritious product presentation, natural ingredients emphasis.",
+        "Healthy lifestyle commercial advertising with balanced composition, clean typography, premium branding, and nourishing color harmony. The clean layout features clear visual hierarchy, refined spacing, and modern graphic design. Lighting is natural with soft shadows and material highlights, creating ultra realistic, high-resolution print-ready quality.",
       Cafe:
-        "Warm coffee shop atmosphere, cozy interior, premium coffee presentation, natural lighting, artisan coffee style.",
+        "Cafe commercial advertising with cozy composition, warm lighting, artisan typography, premium branding, and elegant menu design. The layout is clean with balanced spacing and strong visual hierarchy, highlighting premium cafe atmosphere. Shadows are soft, reflections are subtle on polished cups and surfaces, and ultra realistic rendering delivers high-resolution print-ready quality.",
       "Coffee Shop":
-        "Professional coffee shop branding, café ambiance, espresso culture aesthetic, warm brown tones.",
+        "Coffee shop commercial advertising with inviting composition, warm lighting, premium branding, elegant typography, and sophisticated color harmony. The layout is clean with balanced spacing and clear visual hierarchy for marketing impact. Soft shadows and polished material reflections create ultra realistic high-resolution print-ready quality.",
       Bakery:
-        "Artisan bakery style, warm golden tones, fresh baked goods presentation, inviting home-style warmth.",
+        "Bakery commercial advertising with freshly baked composition, soft warm lighting, premium bakery branding, and elegant typography. The clean layout has balanced spacing, strong visual hierarchy, and realistic textures on bread and pastries. Shadows are soft, reflections are subtle on glossy surfaces, and high-resolution render quality makes the design print-ready and ultra realistic.",
       Dessert:
-        "Sweet dessert advertisement, colorful confectionery, indulgent presentation, premium pastry styling.",
+        "Dessert commercial advertising with indulgent composition, premium typography, elegant branding, and rich color harmony. The clean layout is balanced with clear visual hierarchy and polished spacing. Lighting is soft with delicate shadows, reflections on glossy dessert surfaces add material quality, and ultra realistic high-resolution rendering delivers premium print-ready appeal.",
       Restaurant:
-        "Fine dining restaurant style, upscale presentation, sophisticated plating, ambient lighting.",
+        "Restaurant commercial advertising with premium restaurant branding, delicious food styling, elegant composition, and refined typography. The clean layout uses balanced spacing and clear visual hierarchy to showcase fresh ingredients and luxurious dining. Lighting is cinematic with steam effects, soft shadows, and material reflections, producing ultra realistic high-resolution, print-ready marketing quality.",
       "Street Food":
-        "Thai street food advertising, bright colors, delicious food presentation.",
+        "Street food commercial advertising with vibrant Thai street food atmosphere, colorful composition, bold Thai typography, and energetic branding. The clean layout features balanced spacing and strong visual hierarchy with modern graphic design energy. Lighting is lively with natural shadows, reflections on sauces and fresh ingredients add material quality, and ultra realistic high-resolution rendering creates print-ready marketing appeal.",
       "Fast Food":
-        "Fast food commercial style, vibrant colors, quick service appeal, dynamic composition.",
+        "Fast food commercial advertising with energetic composition, bold typography, premium branding, and vivid color harmony. The clean layout has balanced spacing and a clear visual hierarchy that drives appetite and impact. Lighting is bright with crisp shadows, material surfaces are polished, and ultra realistic high-resolution rendering delivers premium print-ready quality.",
       "Fine Dining":
-        "Upscale fine dining presentation, elegant plating, sophisticated ambiance, luxury restaurant aesthetic.",
+        "Fine dining commercial advertising with elegant composition, refined typography, premium restaurant branding, and rich color harmony. The clean layout is balanced with sophisticated spacing and high-end visual hierarchy. Lighting is cinematic with soft shadows and subtle reflections on silverware and glass, creating ultra realistic high-resolution print-ready quality.",
       Japanese:
-        "Japanese design style, minimalist aesthetics, zen composition, traditional cultural elements.",
+        "Japanese commercial advertising with minimalist composition, elegant typography, premium branding, and serene color harmony. The clean layout is balanced with strong visual hierarchy and refined spacing. Lighting is soft with precise shadows, material surfaces are realistic, and ultra realistic high-resolution rendering delivers print-ready premium quality.",
       Korean:
-        "Korean modern design, bold vibrant colors, K-beauty aesthetic, contemporary styling.",
+        "Korean commercial advertising with modern composition, bold typography, premium branding, and vibrant color harmony. The clean layout uses balanced spacing and clear visual hierarchy for trendy visual impact. Lighting is crisp with soft shadows and polished reflections, producing ultra realistic high-resolution print-ready quality.",
       Chinese:
-        "Traditional Chinese design, red and gold elements, festive aesthetics, cultural symbols.",
+        "Chinese commercial advertising with refined composition, elegant typography, premium branding, and red-gold color harmony. The clean layout is balanced with clear visual hierarchy and premium festive styling. Lighting is warm with subtle shadows and reflective material accents, delivering ultra realistic high-resolution print-ready quality.",
       Italian:
-        "Italian Mediterranean style, warm earthy tones, rustic elegance, Old World charm.",
+        "Italian commercial advertising with classic composition, elegant typography, premium branding, and warm Mediterranean color harmony. The clean layout features balanced spacing and strong visual hierarchy. Lighting is natural with soft shadows and polished reflections, creating ultra realistic high-resolution print-ready quality.",
       "Thai Traditional":
-        "Traditional Thai design, ornate patterns, golden elements, temple-inspired aesthetics.",
+        "Thai traditional commercial advertising with ornate composition, elegant typography, premium branding, and rich cultural color harmony. The clean layout is balanced with clear visual hierarchy and sophisticated spacing. Lighting is warm with soft shadows and reflective gold material quality, producing ultra realistic high-resolution print-ready quality.",
       Seafood:
-        "Seafood restaurant branding, fresh ocean presentation, aquatic color palette, maritime theme.",
+        "Seafood commercial advertising with fresh composition, crisp typography, premium branding, and aquatic color harmony. The clean layout is balanced with strong visual hierarchy and polished spacing. Lighting is bright with natural shadows and reflective water material quality, creating ultra realistic high-resolution print-ready quality.",
       BBQ:
-        "BBQ restaurant style, smoky atmosphere, charred grilled presentation, bold rustic aesthetic.",
+        "BBQ commercial advertising with bold composition, rugged typography, premium branding, and smoky color harmony. The clean layout is balanced with clear visual hierarchy and strong spacing. Lighting is warm with dramatic shadows and material reflections on grilled surfaces, delivering ultra realistic high-resolution print-ready quality.",
       Fashion:
-        "High fashion commercial design, trendy styling, upscale boutique presentation, runway aesthetic.",
+        "Fashion commercial advertising with sleek composition, elegant typography, premium branding, and refined color harmony. The clean layout is balanced with strong visual hierarchy and polished spacing. Lighting is studio-perfect with soft shadows and reflective material quality, creating ultra realistic high-resolution print-ready fashion marketing.",
       Beauty:
-        "Beauty and cosmetics branding, glamorous presentation, professional makeup artistry, luxurious appeal.",
+        "Beauty commercial advertising with glamorous composition, luxurious typography, premium branding, and flattering color harmony. The clean layout is balanced with clear visual hierarchy and elegant spacing. Lighting is polished with soft shadows and glossy reflections, delivering ultra realistic high-resolution print-ready beauty marketing.",
       Cosmetics:
-        "Professional cosmetics advertisement, product showcase lighting, beauty aesthetic, premium brand positioning.",
+        "Cosmetics commercial advertising with refined composition, elegant typography, premium branding, and rich color harmony. The clean layout is balanced with strong visual hierarchy and polished spacing. Lighting is soft with gentle shadows and glossy product reflections, creating ultra realistic high-resolution print-ready quality.",
       Jewelry:
-        "Luxury jewelry design, precious metals showcase, elegant minimalism, high-end retail aesthetic.",
+        "Jewelry commercial advertising with luxurious composition, sophisticated typography, premium branding, and metallic color harmony. The clean layout is balanced with clear visual hierarchy and polished spacing. Lighting is dramatic with soft shadows and sparkling reflections, creating ultra realistic high-resolution print-ready quality.",
       Technology:
-        "Tech-forward design, modern digital aesthetic, clean professional layout, innovation emphasis.",
+        "Technology commercial advertising with sleek composition, modern typography, premium branding, and high-tech color harmony. The clean layout is balanced with clear visual hierarchy and technical spacing. Lighting is crisp with subtle shadows and reflective surfaces, creating ultra realistic high-resolution print-ready quality.",
       Automotive:
-        "Automotive commercial style, sleek modern vehicles, dynamic action composition, performance highlight.",
+        "Automotive commercial advertising with dynamic composition, bold typography, premium branding, and sleek color harmony. The clean layout is balanced with strong visual hierarchy and polished spacing. Lighting is dramatic with sharp shadows and glossy reflections on metal surfaces, creating ultra realistic high-resolution print-ready quality.",
       "Real Estate":
-        "Real estate property marketing, architectural focus, professional property showcase, premium building aesthetic.",
+        "Real estate commercial advertising with architectural composition, refined typography, premium branding, and modern color harmony. The clean layout is balanced with strong visual hierarchy and polished spacing. Lighting is crisp with natural shadows and material reflections on glass and stone, creating ultra realistic high-resolution print-ready quality.",
       Medical:
-        "Medical professional branding, healthcare trust aesthetic, clean sterile design, professional credibility.",
+        "Medical commercial advertising with clinical composition, modern typography, premium branding, and trustworthy color harmony. The clean layout is balanced with clear visual hierarchy and professional spacing. Lighting is bright with crisp shadows and matte material quality, creating ultra realistic high-resolution print-ready quality.",
       Dental:
-        "Dental clinic branding, bright welcoming design, professional healthcare aesthetic, trust-building presentation.",
+        "Dental commercial advertising with clean composition, welcoming typography, premium branding, and fresh color harmony. The clean layout is balanced with strong visual hierarchy and hygienic spacing. Lighting is bright with soft shadows and polished reflections on dental surfaces, creating ultra realistic high-resolution print-ready quality.",
       Education:
-        "Educational institution branding, academic professional style, learning-focused design, institutional credibility.",
+        "Education commercial advertising with structured composition, academic typography, premium branding, and scholarly color harmony. The clean layout is balanced with clear visual hierarchy and professional spacing. Lighting is crisp with soft shadows and realistic material quality, creating ultra realistic high-resolution print-ready quality.",
       Travel:
-        "Travel and tourism marketing, scenic destination showcase, wanderlust aesthetic, adventure inspiration.",
+        "Travel commercial advertising with expansive composition, elegant typography, premium branding, and adventurous color harmony. The clean layout is balanced with strong visual hierarchy and polished spacing. Lighting is luminous with subtle shadows and scenic reflections, creating ultra realistic high-resolution print-ready quality.",
       Sports:
-        "Sports and athletics branding, dynamic action composition, energetic presentation, performance emphasis.",
+        "Sports commercial advertising with energetic composition, bold typography, premium branding, and vibrant color harmony. The clean layout is balanced with strong visual hierarchy and dynamic spacing. Lighting is dramatic with motion shadows and polished material reflections, creating ultra realistic high-resolution print-ready quality.",
       Fitness:
-        "Fitness and wellness branding, athletic aesthetic, gym culture presentation, health-focused design.",
+        "Fitness commercial advertising with athletic composition, modern typography, premium branding, and bold color harmony. The clean layout is balanced with clear visual hierarchy and confident spacing. Lighting is bright with defined shadows and polished reflections on fitness gear, creating ultra realistic high-resolution print-ready quality.",
       Kids:
-        "Kids and children's branding, playful colors, fun typography, child-friendly aesthetic.",
+        "Kids commercial advertising with playful composition, friendly typography, premium branding, and cheerful color harmony. The clean layout is balanced with clear visual hierarchy and fun spacing. Lighting is soft with gentle shadows and realistic material finishes, creating ultra realistic high-resolution print-ready quality.",
       Festival:
-        "Festival event marketing, vibrant celebratory design, festive atmosphere, party aesthetic.",
+        "Festival commercial advertising with celebratory composition, vivid typography, premium branding, and festive color harmony. The clean layout is balanced with strong visual hierarchy and polished spacing. Lighting is vibrant with soft shadows and reflective accents, creating ultra realistic high-resolution print-ready quality.",
       Christmas:
-        "Christmas holiday design, festive red and gold, winter atmosphere, holiday cheer aesthetic.",
+        "Christmas commercial advertising with festive composition, elegant typography, premium branding, and warm holiday color harmony. The clean layout is balanced with clear visual hierarchy and polished spacing. Lighting is warm with soft shadows and reflective ornaments, creating ultra realistic high-resolution print-ready quality.",
       "Chinese New Year":
-        "Lunar New Year design, red and gold traditional colors, prosperity symbolism, festive celebration style.",
+        "Chinese New Year commercial advertising with celebratory composition, elegant typography, premium branding, and red-gold color harmony. The clean layout is balanced with strong visual hierarchy and polished spacing. Lighting is warm with soft shadows and reflective metallic accents, creating ultra realistic high-resolution print-ready quality.",
       Songkran:
-        "Thai Songkran festival design, water splash aesthetic, vibrant celebratory style, traditional Thai celebration.",
+        "Songkran commercial advertising with joyful composition, bold typography, premium branding, and vibrant water-inspired color harmony. The clean layout is balanced with strong visual hierarchy and polished spacing. Lighting is bright with natural shadows and reflective water surfaces, creating ultra realistic high-resolution print-ready quality.",
       Halloween:
-        "Halloween festive design, spooky atmospheric style, gothic color palette, seasonal holiday aesthetic.",
+        "Halloween commercial advertising with dramatic composition, expressive typography, premium branding, and moody color harmony. The clean layout is balanced with clear visual hierarchy and polished spacing. Lighting is atmospheric with deep shadows and subtle reflective accents, creating ultra realistic high-resolution print-ready quality.",
       Cyberpunk:
-        "Cyberpunk futuristic design, neon glowing colors, dystopian aesthetic, high-tech atmosphere.",
+        "Cyberpunk commercial advertising with futuristic composition, bold typography, premium branding, and neon color harmony. The clean layout is balanced with strong visual hierarchy and polished spacing. Lighting is electric with sharp shadows and glowing reflective surfaces, creating ultra realistic high-resolution print-ready quality.",
       Futuristic:
-        "Futuristic forward-thinking design, cutting-edge technology aesthetic, modern innovation style, tomorrow's world vision.",
+        "Futuristic commercial advertising with sleek composition, modern typography, premium branding, and advanced color harmony. The clean layout is balanced with strong visual hierarchy and polished spacing. Lighting is crisp with subtle shadows and reflective materials, creating ultra realistic high-resolution print-ready quality.",
       Corporate:
-        "Professional corporate branding, clean business layout.",
+        "Corporate commercial advertising with structured composition, professional typography, premium branding, and conservative color harmony. The clean layout is balanced with strong visual hierarchy and polished spacing. Lighting is crisp with soft shadows and matte reflective accents, creating ultra realistic high-resolution print-ready quality.",
     };
 
     const referenceImageSection = formData.useReference
@@ -206,10 +300,15 @@ Generate only the final finished artwork.`;
         formData={formData}
         setFormData={setFormData}
         prompt={prompt}
+        saveProject={saveProjectWithMetadata}
+        loadProject={loadProjectFromFile}
+        recentProjects={recentProjects}
       />
 
       <PromptPreview
         prompt={prompt}
+        referenceImage={formData.referenceImage}
+        bannerSize={formData.bannerSize}
       />
     </div>
   );

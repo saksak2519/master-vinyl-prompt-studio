@@ -2,6 +2,7 @@ import businessData from "../data/businessData";
 import { styles } from "../data/businessData";
 import businessTypes from "../data/businessTypes";
 const bannerSizes = [
+  "70 × 40 ซม.",
   "100 × 50 ซม.",
   "100 × 60 ซม.",
   "120 × 60 ซม.",
@@ -41,8 +42,7 @@ const backgrounds = [
   "Outdoor Market"
 ];
 
-function Sidebar({ formData, setFormData, prompt }) {
-
+function Sidebar({ formData, setFormData, prompt, saveProject, loadProject, recentProjects }) {
   const updateField = (field, value) => {
     setFormData({
       ...formData,
@@ -272,8 +272,84 @@ const fillBusinessData = () => {
 </button>
       <button onClick={copyPrompt}>
         📋 Copy Prompt
+      </button>      <button
+        onClick={() => {
+          if (saveProject(formData)) {
+            alert("✅ Project saved successfully");
+          } else {
+            alert("❌ Unable to save project");
+          }
+        }}
+      >
+        💾 Save Project
+      </button>
+      <button
+        onClick={() => {
+          const fileInput = document.createElement("input");
+          fileInput.type = "file";
+          fileInput.accept = ".json";
+          fileInput.onchange = async (event) => {
+            const file = event.target.files?.[0];
+            if (!file) return;
+
+            const reader = new FileReader();
+            reader.onload = () => {
+              try {
+                const result = reader.result;
+                if (typeof result !== "string") {
+                  alert("Invalid project file.");
+                  return;
+                }
+
+                const parsed = JSON.parse(result);
+                const loadResult = loadProject(parsed);
+
+                if (loadResult.status === "invalid") {
+                  alert("Corrupted project file.");
+                  return;
+                }
+
+                if (loadResult.status === "incompatible") {
+                  alert("Incompatible project.");
+                  return;
+                }
+
+                if (loadResult.status === "ok") {
+                  alert("✅ Project loaded successfully");
+                }
+              } catch {
+                alert("Corrupted project file.");
+              }
+            };
+            reader.readAsText(file);
+          };
+          fileInput.click();
+        }}
+      >
+        📂 Load Project
       </button>
 
+      <div className="card recent-projects-card">
+        <h3>Recent Projects</h3>
+        {recentProjects && recentProjects.length > 0 ? (
+          <div className="recent-projects-list">
+            {recentProjects.map((project, index) => (
+              <div key={`${project.projectName}-${project.savedTime}-${index}`} className="recent-project-item">
+                <div className="recent-project-name">📄 {project.projectName}</div>
+                <div className="recent-project-meta">
+                  <span>{project.bannerSize}</span>
+                  <span>{project.businessType}</span>
+                </div>
+                <div className="recent-project-time">
+                  {new Date(project.savedTime).toLocaleString()}
+                </div>
+              </div>
+            ))}
+          </div>
+        ) : (
+          <div className="recent-project-empty">No recent projects</div>
+        )}
+      </div>
     </aside>
   );
 }

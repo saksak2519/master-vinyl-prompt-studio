@@ -1,0 +1,5 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="900" height="1600">
+  <rect width="100%" height="100%" fill="#1a202c" />
+  <rect x="80" y="80" width="740" height="1440" fill="#2d3748" rx="30" />
+  <text x="450" y="850" fill="#63b3ed" font-size="80" font-family="Arial" text-anchor="middle" transform="rotate(-90 450 850)">PORTRAIT</text>
+</svg>
