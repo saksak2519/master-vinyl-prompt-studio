@@ -5,6 +5,41 @@ import Sidebar from "./components/Sidebar";
 import PromptPreview from "./components/PromptPreview";
 
 const RECENT_PROJECTS_KEY = "saksitRecentProjects";
+const PRESET_STORAGE_KEY = "saksitPromptPresets";
+const SETTINGS_STORAGE_KEY = "saksitAppSettings";
+
+const DEFAULT_SETTINGS = {
+  studioName: "SAKSIT Graphic Studio",
+  theme: "Dark",
+  language: "ไทย",
+  promptLanguage: "English",
+  autoUpdatePrompt: false,
+  autoCopyPromptUI: false,
+  recentProjectCount: 10,
+  confirmBeforeDelete: true,
+  promptFontSize: 16,
+  previewSize: "Large",
+};
+
+const loadSettings = () => {
+  try {
+    const raw = localStorage.getItem(SETTINGS_STORAGE_KEY);
+    if (!raw) return DEFAULT_SETTINGS;
+    const parsed = JSON.parse(raw);
+    if (!parsed || typeof parsed !== "object") return DEFAULT_SETTINGS;
+    return { ...DEFAULT_SETTINGS, ...parsed };
+  } catch {
+    return DEFAULT_SETTINGS;
+  }
+};
+
+const saveSettings = (data) => {
+  try {
+    localStorage.setItem(SETTINGS_STORAGE_KEY, JSON.stringify(data));
+  } catch {
+    // ignore localStorage failures
+  }
+};
 
 function App() {
   const [formData, setFormData] = useState({
@@ -34,7 +69,35 @@ function App() {
     }
   };
 
+  const loadPromptPresets = () => {
+    try {
+      const raw = localStorage.getItem(PRESET_STORAGE_KEY);
+      if (!raw) return [];
+      const parsed = JSON.parse(raw);
+      return Array.isArray(parsed) ? parsed : [];
+    } catch {
+      return [];
+    }
+  };
+
   const [recentProjects, setRecentProjects] = useState(() => loadRecentProjects());
+  const [selectedProjectId, setSelectedProjectId] = useState(null);
+  const [presets, setPresets] = useState(() => loadPromptPresets());
+  const [selectedPresetId, setSelectedPresetId] = useState(null);
+  const [settings, setSettings] = useState(() => loadSettings());
+
+  const updateSetting = (field, value) => {
+    const updatedSettings = { ...settings, [field]: value };
+    setSettings(updatedSettings);
+    saveSettings(updatedSettings);
+  };
+
+  const createRecentProjectId = () => {
+    if (typeof window !== "undefined" && window.crypto?.randomUUID) {
+      return window.crypto.randomUUID();
+    }
+    return `${Date.now()}-${Math.random().toString(36).slice(2, 10)}`;
+  };
 
   const saveProjectToFile = (data) => {
     try {
@@ -61,22 +124,109 @@ function App() {
     }
 
     const projectName = data.project || "Untitled";
+    const savedFormData = { ...data };
+    delete savedFormData.referenceImage;
     const newEntry = {
+      id: createRecentProjectId(),
       projectName,
       bannerSize: data.bannerSize || "",
       businessType: data.businessType || "",
       savedTime: new Date().toISOString(),
+      savedFormData,
     };
 
     const updated = [newEntry, ...loadRecentProjects()].slice(0, 10);
     try {
       localStorage.setItem(RECENT_PROJECTS_KEY, JSON.stringify(updated));
       setRecentProjects(updated);
+      setSelectedProjectId(newEntry.id);
     } catch {
       // ignore localStorage failures
     }
 
     return true;
+  };
+
+  const savePromptPresets = (items) => {
+    try {
+      localStorage.setItem(PRESET_STORAGE_KEY, JSON.stringify(items));
+      setPresets(items);
+    } catch {
+      // ignore localStorage failures
+    }
+  };
+
+  const savePreset = () => {
+    const presetName = window.prompt("Enter a preset name:");
+    if (!presetName) {
+      return false;
+    }
+
+    const trimmedName = presetName.trim();
+    if (!trimmedName) {
+      alert("Please enter a valid preset name.");
+      return false;
+    }
+
+    const savedFormData = { ...formData };
+    delete savedFormData.referenceImage;
+
+    const preset = {
+      id: createRecentProjectId(),
+      name: trimmedName,
+      savedTime: new Date().toISOString(),
+      savedFormData,
+    };
+
+    const updated = [preset, ...loadPromptPresets()];
+    savePromptPresets(updated);
+    setSelectedPresetId(preset.id);
+    return true;
+  };
+
+  const loadPreset = (presetId) => {
+    if (!presetId) {
+      return false;
+    }
+
+    const savedPresets = loadPromptPresets();
+    const preset = savedPresets.find((item) => item.id === presetId);
+    if (!preset) {
+      return false;
+    }
+
+    setSelectedPresetId(presetId);
+    setFormData({
+      ...preset.savedFormData,
+      referenceImage: null,
+    });
+    return true;
+  };
+
+  const deletePreset = (presetId) => {
+    if (!presetId) {
+      return false;
+    }
+
+    const savedPresets = loadPromptPresets();
+    const updated = savedPresets.filter((item) => item.id !== presetId);
+    savePromptPresets(updated);
+    setSelectedPresetId(updated.length > 0 ? updated[0].id : null);
+    return true;
+  };
+
+  const openRecentProject = (projectId) => {
+    const savedProjects = loadRecentProjects();
+    const project = savedProjects.find((item) => item.id === projectId);
+    if (!project) {
+      return;
+    }
+
+    setSelectedProjectId(projectId);
+    setFormData({
+      ...project.savedFormData,
+      referenceImage: null,
+    });
   };
 
   const loadProjectFromFile = (data) => {
@@ -303,6 +453,16 @@ Generate only the final finished artwork.`;
         saveProject={saveProjectWithMetadata}
         loadProject={loadProjectFromFile}
         recentProjects={recentProjects}
+        openRecentProject={openRecentProject}
+        selectedProjectId={selectedProjectId}
+        presets={presets}
+        selectedPresetId={selectedPresetId}
+        selectPreset={setSelectedPresetId}
+        savePreset={savePreset}
+        loadPreset={loadPreset}
+        deletePreset={deletePreset}
+        settings={settings}
+        updateSetting={updateSetting}
       />
 
       <PromptPreview

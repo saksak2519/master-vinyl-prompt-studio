@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 
 function PromptPreview({ prompt, referenceImage, bannerSize }) {
-  const [buttonText, setButtonText] = useState("Copy Prompt");
+  const [buttonText, setButtonText] = useState("คัดลอก Prompt");
 
   const previewUrl = referenceImage ? URL.createObjectURL(referenceImage) : null;
 
@@ -27,50 +27,37 @@ function PromptPreview({ prompt, referenceImage, bannerSize }) {
   const handleCopyPrompt = async () => {
     try {
       await navigator.clipboard.writeText(prompt);
-      setButtonText("Copied!");
+      setButtonText("คัดลอกแล้ว!");
       setTimeout(() => {
-        setButtonText("Copy Prompt");
+        setButtonText("คัดลอก Prompt");
       }, 2000);
     } catch {
-      alert("Failed to copy prompt");
+      alert("คัดลอก Prompt ไม่สำเร็จ");
     }
   };
 
   return (
     <main className="preview">
-      <header className="preview-header">
-        <div className="app-version" style={{ fontSize: "16px", marginBottom: "12px" }}>V1.0</div>
-        <div className="app-title">SAKSIT Graphic Studio</div>
-        <div className="header-divider" />
-      </header>
-
       <section className="reference-preview">
-        <label className="reference-label">Reference Image</label>
         <div className="reference-container" style={{ aspectRatio: previewAspectRatio }}>
           {previewUrl ? (
-            <img className="reference-img" src={previewUrl} alt="Reference" />
+            <img className="reference-img" src={previewUrl} alt="ภาพอ้างอิง" />
           ) : (
             <div className="reference-placeholder">
-              No reference image uploaded.
+              ยังไม่ได้อัปโหลดภาพอ้างอิง
             </div>
           )}
         </div>
       </section>
 
       <section className="prompt-section">
-        <div className="prompt-heading">
-          <div className="prompt-title">SAKSIT Graphic Studio</div>
-          <div className="prompt-sub">Commercial AI Prompt Engine</div>
-          <div className="prompt-version">Version 1.0</div>
-        </div>
-
         <textarea value={prompt} readOnly />
 
         <div className="prompt-actions">
           <button className="copy-button" onClick={handleCopyPrompt}>{buttonText}</button>
         </div>
 
-        <div className="preview-footer">Powered by<br/>SAKSIT Graphic Studio</div>
+        <div className="preview-footer">ขับเคลื่อนโดย<br/>SAKSIT Graphic Studio</div>
       </section>
     </main>
   );
