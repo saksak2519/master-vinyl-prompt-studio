@@ -1,59 +1,23 @@
-function PromptPreview() {
-  const prompt = `# MASTER VINYL BANNER ENGINE V6
-
-Project Type:
-New Design
-
-Image Source:
-Uploaded Images
-
-Business:
-ร้านผลไม้สด
-
-Title:
-ผลไม้สดตามฤดูกาล
-
-Subtitle:
-สด ใหม่ ทุกวัน
-
-Products:
-แตงโม
-มะม่วง
-ส้ม
-ฝรั่ง
-
-Style:
-Premium Commercial
-
-Color:
-Red + Yellow
-
-Background:
-Modern Fruit Market
-
-Lighting:
-Bright Natural
-
-Layout:
-3:1 Horizontal Banner
-`;
-
-  return (
-    <div
-      style={{
-        background: "#08111d",
-        color: "#57ff7d",
-        padding: "20px",
-        borderRadius: "10px",
-        height: "100%",
-        whiteSpace: "pre-wrap",
-        fontFamily: "Consolas, monospace",
-        overflowY: "auto",
-      }}
-    >
-      {prompt}
-    </div>
-  );
+:root {
+  font-family: "Segoe UI", Tahoma, sans-serif;
+  color: white;
+  background: #0f172a;
+  color-scheme: dark;
 }
 
-export default PromptPreview;
+* {
+  margin: 0;
+  padding: 0;
+  box-sizing: border-box;
+}
+
+html,
+body,
+#root {
+  width: 100%;
+  height: 100%;
+}
+
+body {
+  background: #0f172a;
+}

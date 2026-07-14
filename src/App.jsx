@@ -85,6 +85,7 @@ function App() {
   const [presets, setPresets] = useState(() => loadPromptPresets());
   const [selectedPresetId, setSelectedPresetId] = useState(null);
   const [settings, setSettings] = useState(() => loadSettings());
+  const [generatedImage, setGeneratedImage] = useState(null);
 
   const updateSetting = (field, value) => {
     const updatedSettings = { ...settings, [field]: value };
@@ -444,6 +445,31 @@ Background : ${formData.background}
 Generate only the final finished artwork.`;
   }, [formData]);
 
+  const handleGenerateImage = async (prompt) => {
+    try {
+      console.log("Sending request to API...");
+
+      const response = await fetch("/api/generate-image", {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify({ prompt }),
+      });
+
+      const result = await response.json();
+      console.log("API Response:", result);
+
+      if (result.success === true) {
+        console.log("Image URL:", result.image);
+        setGeneratedImage(result.image);
+      }
+    } catch (error) {
+      console.error(error);
+      alert("Cannot connect to API Server");
+    }
+  };
+
   return (
     <div className="app">
       <Sidebar
@@ -469,7 +495,24 @@ Generate only the final finished artwork.`;
         prompt={prompt}
         referenceImage={formData.referenceImage}
         bannerSize={formData.bannerSize}
+        onGenerateImage={handleGenerateImage}
       />
+
+      {generatedImage && (
+        <img
+          src={generatedImage}
+          alt="Generated"
+          style={{
+            position: "fixed",
+            right: 20,
+            bottom: 20,
+            width: 240,
+            borderRadius: 12,
+            boxShadow: "0 10px 30px rgba(0,0,0,.35)",
+            zIndex: 9999,
+          }}
+        />
+      )}
     </div>
   );
 }

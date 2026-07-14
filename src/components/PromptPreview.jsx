@@ -1,6 +1,11 @@
 import { useEffect, useState } from "react";
 
-function PromptPreview({ prompt, referenceImage, bannerSize }) {
+function PromptPreview({
+  prompt,
+  referenceImage,
+  bannerSize,
+  onGenerateImage,
+}) {
   const [buttonText, setButtonText] = useState("คัดลอก Prompt");
 
   const previewUrl = referenceImage
@@ -43,7 +48,9 @@ function PromptPreview({ prompt, referenceImage, bannerSize }) {
   };
 
   const handleGenerateImage = () => {
-    console.log("Generate Image clicked");
+    if (onGenerateImage) {
+      onGenerateImage(prompt);
+    }
   };
 
   return (
