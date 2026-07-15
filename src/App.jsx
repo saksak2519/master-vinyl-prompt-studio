@@ -467,7 +467,7 @@ Generate only the final finished artwork.`;
       console.log("API Response:", result);
 
       if (result.success === true) {
-        console.log("Image URL:", result.image);
+        console.log(result.image);
         setGeneratedImage(result.image);
       }
     } catch (error) {
@@ -504,21 +504,40 @@ Generate only the final finished artwork.`;
         onGenerateImage={handleGenerateImage}
       />
 
-      {generatedImage && (
-        <img
-          src={generatedImage}
-          alt="Generated"
-          style={{
-            position: "fixed",
-            right: 20,
-            bottom: 20,
-            width: 240,
-            borderRadius: 12,
-            boxShadow: "0 10px 30px rgba(0,0,0,.35)",
-            zIndex: 9999,
-          }}
-        />
-      )}
+      <div
+        style={{
+          position: "fixed",
+          right: 20,
+          bottom: 20,
+          width: 240,
+          height: 240,
+          borderRadius: 12,
+          boxShadow: "0 10px 30px rgba(0,0,0,.35)",
+          background: "#111",
+          zIndex: 9999,
+          display: "flex",
+          alignItems: "center",
+          justifyContent: "center",
+          overflow: "hidden",
+          color: "#fff",
+          textAlign: "center",
+          padding: 12,
+        }}
+      >
+        {generatedImage ? (
+          <img
+            src={generatedImage}
+            alt="Generated"
+            style={{
+              width: "100%",
+              height: "100%",
+              objectFit: "contain",
+            }}
+          />
+        ) : (
+          <div>ยังไม่ได้อัปโหลดภาพอ้างอิง</div>
+        )}
+      </div>
     </div>
   );
 }
