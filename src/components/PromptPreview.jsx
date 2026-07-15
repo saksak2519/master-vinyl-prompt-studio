@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { AI_PROVIDERS } from "../config/aiProviders";
 
 function PromptPreview({
   prompt,
@@ -7,6 +8,13 @@ function PromptPreview({
   onGenerateImage,
 }) {
   const [buttonText, setButtonText] = useState("คัดลอก Prompt");
+  const [selectedProvider, setSelectedProvider] = useState(
+    AI_PROVIDERS.some((provider) => provider.id === "openai")
+      ? "openai"
+      : AI_PROVIDERS.find((provider) => provider.enabled)?.id || ""
+  );
+
+  const enabledProviders = AI_PROVIDERS.filter((provider) => provider.enabled);
 
   const previewUrl = referenceImage
     ? URL.createObjectURL(referenceImage)
@@ -76,6 +84,21 @@ function PromptPreview({
 
       <section className="prompt-section">
         <textarea value={prompt} readOnly />
+
+        <div className="provider-section">
+          <label htmlFor="ai-provider">AI Provider</label>
+          <select
+            id="ai-provider"
+            value={selectedProvider}
+            onChange={(event) => setSelectedProvider(event.target.value)}
+          >
+            {enabledProviders.map((provider) => (
+              <option key={provider.id} value={provider.id}>
+                {provider.name}
+              </option>
+            ))}
+          </select>
+        </div>
 
         <div className="prompt-actions">
           <button

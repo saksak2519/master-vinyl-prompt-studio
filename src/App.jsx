@@ -3,6 +3,7 @@ import "./App.css";
 
 import Sidebar from "./components/Sidebar";
 import PromptPreview from "./components/PromptPreview";
+import { getEngine } from "./engines";
 
 const RECENT_PROJECTS_KEY = "saksitRecentProjects";
 const PRESET_STORAGE_KEY = "saksitPromptPresets";
@@ -267,6 +268,11 @@ function App() {
   };
 
   const prompt = useMemo(() => {
+    const engine = getEngine("vinyl");
+
+    // TODO:
+    // Replace inline prompt generation with engine.buildPrompt()
+
     const stylePrompt = {
       Luxury:
         "Luxury commercial advertising with premium luxury branding, elegant composition, sophisticated typography, and rich gold accents. The layout is clean, high-resolution, and print-ready with balanced spacing and modern graphic design. Lighting is cinematic with soft shadows and reflections on polished materials, creating a premium visual hierarchy and ultra realistic luxury marketing design.",
